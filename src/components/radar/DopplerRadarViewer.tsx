@@ -132,9 +132,14 @@ const PRODUCT_LIST: { key: RadarProductType; label: string; tooltip: string }[] 
  */
 function MapResizeHandler({ onReady }: { onReady?: () => void }) {
   const map = useMap();
+  const onReadyRef = useRef(onReady);
 
   useEffect(() => {
-    onReady?.();
+    onReadyRef.current = onReady;
+  }, [onReady]);
+
+  useEffect(() => {
+    onReadyRef.current?.();
     const container = map.getContainer();
 
     const resizeObserver = new ResizeObserver(() => {
@@ -159,7 +164,7 @@ function MapResizeHandler({ onReady }: { onReady?: () => void }) {
       resizeObserver.disconnect();
       window.removeEventListener('resize', handleWindowResize);
     };
-  }, [map, onReady]);
+  }, [map]);
 
   return null;
 }

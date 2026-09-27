@@ -166,7 +166,7 @@ export const TermsOfObservation: React.FC<TermsOfObservationProps> = ({ onNaviga
             6. THIRD-PARTY SERVICES &amp; RADAR FEEDS
           </h2>
           <p className="text-[#CBD5E1]">
-            The platform incorporates mapping tiles (OpenStreetMap, CartoDB), radar animations, and air quality telemetry. Third-party services operate under their respective terms of service and availability policies. We are not responsible for the availability, uptime, or content of third-party networks.
+            The platform incorporates mapping tiles (OpenStreetMap), radar animations, and air quality telemetry. Third-party services operate under their respective terms of service and availability policies. We are not responsible for the availability, uptime, or content of third-party networks.
           </p>
         </section>
 

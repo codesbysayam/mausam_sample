@@ -46,6 +46,7 @@ export const RadarPage: React.FC<RadarPageProps> = ({
 
   // Map View Lock State (prevents accidental panning/zooming while viewing specific weather sectors)
   const [isMapLocked, setIsMapLocked] = useState<boolean>(false);
+  const handleToggleLock = useCallback(() => setIsMapLocked((prev) => !prev), []);
 
   // Active Map Layer Metric in Synoptic Mode
   const [activeMetric, setActiveMetric] = useState<WeatherMapMetric>('rainfall');
@@ -189,8 +190,7 @@ export const RadarPage: React.FC<RadarPageProps> = ({
           if (isLooping) {
             return 0;
           } else {
-            setIsPlayingRadar(false);
-            return activeTimelineFrames.length - 1;
+            return prev;
           }
         }
         return next;
@@ -199,6 +199,13 @@ export const RadarPage: React.FC<RadarPageProps> = ({
 
     return () => clearInterval(interval);
   }, [isPlayingRadar, activeTimelineFrames, playbackSpeed, isLooping]);
+
+  // Pause playback automatically when reaching end in non-loop mode
+  useEffect(() => {
+    if (!isLooping && isPlayingRadar && activeFrameIndex >= activeTimelineFrames.length - 1) {
+      setIsPlayingRadar(false);
+    }
+  }, [isLooping, isPlayingRadar, activeFrameIndex, activeTimelineFrames.length]);
 
   // Active radar tile url based on current frame
   const currentTileUrl = useMemo<string | null>(() => {
@@ -437,7 +444,7 @@ export const RadarPage: React.FC<RadarPageProps> = ({
               }
               onControlsReady={setMapControls}
               isLocked={isMapLocked}
-              onToggleLock={() => setIsMapLocked((prev) => !prev)}
+              onToggleLock={handleToggleLock}
               sectorName={currentSectorName}
               heightClass="h-full min-h-[440px] md:min-h-[520px] lg:min-h-[620px]"
               showRadarLegend={viewMode === 'radar'}

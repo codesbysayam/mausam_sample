@@ -15,6 +15,8 @@ import radarHandler from './api/radar';
 import systemHandler from './api/system';
 import aiHandler from './api/ai';
 import cycloneHandler from './api/cyclone';
+import nwpHandler from './api/nwp';
+import gefsHandler from './api/nwp/gefs';
 import {
   buildMausamSystemInstruction,
   generateMausamGroundedFallback,
@@ -132,6 +134,9 @@ async function startServer() {
   app.all('/api/ai', (req, res) => aiHandler(req, res));
   app.all('/api/cyclone', (req, res) => cycloneHandler(req, res));
   app.all('/api/cyclone/*', (req, res) => cycloneHandler(req, res));
+  app.all('/api/nwp/gefs', (req, res) => gefsHandler(req, res));
+  app.all('/api/nwp', (req, res) => nwpHandler(req, res));
+  app.all('/api/nwp/*', (req, res) => nwpHandler(req, res));
 
   // Severe Weather Government Warning Pipeline Route (NDMA SACHET + IMD)
   app.use('/api/warnings', warningsRouter);

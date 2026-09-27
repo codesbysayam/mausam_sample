@@ -209,7 +209,7 @@ export const PrivacyPolicy: React.FC<PrivacyPolicyProps> = ({ onNavigateHome }) 
             8. MAPS &amp; INTERACTIVE IMAGERY
           </h2>
           <p className="text-[#CBD5E1]">
-            Map background tiles are loaded from OpenStreetMap and CartoDB over encrypted HTTPS. No personally identifiable information is transmitted during tile downloads.
+            Map background tiles are loaded from OpenStreetMap over encrypted HTTPS. No personally identifiable information is transmitted during tile downloads.
           </p>
         </section>
 

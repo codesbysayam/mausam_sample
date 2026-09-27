@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Circle, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import {
@@ -152,7 +152,7 @@ function MapController({
   center,
   zoom,
   onControlsReady,
-  isLocked,
+  isLocked = false,
   onToggleLock,
 }: {
   center: [number, number];
@@ -162,29 +162,48 @@ function MapController({
   onToggleLock?: () => void;
 }) {
   const map = useMap();
+  const isLockedRef = useRef(isLocked);
+  const onToggleLockRef = useRef(onToggleLock);
+  const onControlsReadyRef = useRef(onControlsReady);
+  const controlsReadySentRef = useRef(false);
+
+  useEffect(() => {
+    isLockedRef.current = isLocked;
+  }, [isLocked]);
+
+  useEffect(() => {
+    onToggleLockRef.current = onToggleLock;
+  }, [onToggleLock]);
+
+  useEffect(() => {
+    onControlsReadyRef.current = onControlsReady;
+  }, [onControlsReady]);
 
   useEffect(() => {
     map.setView(center, zoom, { animate: true });
   }, [center, zoom, map]);
 
   useEffect(() => {
-    if (onControlsReady) {
-      onControlsReady({
+    if (!controlsReadySentRef.current && onControlsReadyRef.current) {
+      controlsReadySentRef.current = true;
+      onControlsReadyRef.current({
         zoomIn: () => {
-          if (!isLocked) map.zoomIn();
+          if (!isLockedRef.current) map.zoomIn();
         },
         zoomOut: () => {
-          if (!isLocked) map.zoomOut();
+          if (!isLockedRef.current) map.zoomOut();
         },
         resetView: () => {
-          if (!isLocked) map.setView([22.8, 80.5], 4.8, { animate: true });
+          if (!isLockedRef.current) map.setView([22.8, 80.5], 4.8, { animate: true });
         },
         flyTo: (lat: number, lng: number, z = 7) => map.flyTo([lat, lng], z, { animate: true }),
-        toggleLock: onToggleLock,
-        isLocked,
+        toggleLock: () => onToggleLockRef.current?.(),
+        get isLocked() {
+          return !!isLockedRef.current;
+        },
       });
     }
-  }, [map, onControlsReady, isLocked, onToggleLock]);
+  }, [map]);
 
   return null;
 }

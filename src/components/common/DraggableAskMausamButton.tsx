@@ -6,9 +6,8 @@ interface DraggableAskMausamButtonProps {
   isVisible: boolean;
 }
 
-const STORAGE_KEY = 'mausam_ask_btn_coords';
-const PADDING = 16;
-const DRAG_THRESHOLD = 5; // px moved to distinguish drag from click
+const PADDING = 24;
+const DRAG_THRESHOLD = 6; // px moved to distinguish drag from click
 
 export const DraggableAskMausamButton: React.FC<DraggableAskMausamButtonProps> = ({
   onClick,
@@ -30,14 +29,24 @@ export const DraggableAskMausamButton: React.FC<DraggableAskMausamButtonProps> =
     pointerId: -1,
   });
 
-  // Calculate default position at bottom-right of viewport
+  // Purge any stale localStorage coordinates so button starts cleanly at bottom-right
+  useEffect(() => {
+    try {
+      localStorage.removeItem('mausam_ask_btn_coords');
+      localStorage.removeItem('mausam_ask_btn_coords_v2');
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  // Calculate default position comfortably at bottom-right of viewport with clearance
   const getDefaultPosition = useCallback(() => {
     if (typeof window === 'undefined') return { x: 0, y: 0 };
     const btnWidth = buttonRef.current?.offsetWidth || 160;
     const btnHeight = buttonRef.current?.offsetHeight || 44;
     return {
       x: Math.max(PADDING, window.innerWidth - btnWidth - PADDING),
-      y: Math.max(PADDING, window.innerHeight - btnHeight - PADDING - 8),
+      y: Math.max(PADDING, window.innerHeight - btnHeight - PADDING),
     };
   }, []);
 
@@ -57,7 +66,7 @@ export const DraggableAskMausamButton: React.FC<DraggableAskMausamButtonProps> =
     };
   }, []);
 
-  // Snapping utility: automatically aligns to closest screen edge (left, right, top, or bottom)
+  // Snapping utility: automatically aligns to closest screen edge (prefers bottom-right)
   const snapToEdge = useCallback((x: number, y: number) => {
     if (typeof window === 'undefined') return { x, y };
     const btnWidth = buttonRef.current?.offsetWidth || 160;
@@ -93,39 +102,20 @@ export const DraggableAskMausamButton: React.FC<DraggableAskMausamButtonProps> =
     };
   }, []);
 
-  // Initialize position from localStorage or default to bottom-right
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.x === 'number' && typeof parsed.y === 'number') {
-          setPosition(clampPosition(parsed.x, parsed.y));
-          return;
-        }
-      }
-    } catch {
-      // Fallback to default
-    }
-    setPosition(getDefaultPosition());
-  }, [clampPosition, getDefaultPosition]);
-
-  // Keep button within screen on window resize
+  // Reset to default on window resize if moved
   useEffect(() => {
     const handleResize = () => {
-      setPosition((prev) => {
-        if (!prev) return getDefaultPosition();
-        return clampPosition(prev.x, prev.y);
-      });
+      if (position) {
+        setPosition(clampPosition(position.x, position.y));
+      }
     };
 
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [clampPosition, getDefaultPosition]);
+  }, [position, clampPosition]);
 
   // Pointer Down Handler
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Only respond to primary button (left-click or touch)
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
     const currentPos = position || getDefaultPosition();
@@ -141,7 +131,7 @@ export const DraggableAskMausamButton: React.FC<DraggableAskMausamButtonProps> =
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
-      // Ignore if pointer capture fails
+      // Ignore
     }
   };
 
@@ -180,21 +170,13 @@ export const DraggableAskMausamButton: React.FC<DraggableAskMausamButtonProps> =
     setIsDragging(false);
 
     if (wasDragging) {
-      // Fluid snap to nearest screen edge (left, right, top, or bottom)
       const current = position || getDefaultPosition();
       const snapped = snapToEdge(current.x, current.y);
       setIsSnapping(true);
-      // Wait one animation frame so browser applies the transition curve before position change
       requestAnimationFrame(() => {
         setPosition(snapped);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(snapped));
-        } catch {
-          // Ignore storage errors
-        }
       });
     } else {
-      // Trigger click if it was a tap/click without drag
       onClick();
     }
   };
@@ -214,30 +196,24 @@ export const DraggableAskMausamButton: React.FC<DraggableAskMausamButtonProps> =
     }
   };
 
-  // Double click resets to bottom-right
+  // Double click resets cleanly to bottom-right
   const handleDoubleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const def = getDefaultPosition();
     setIsSnapping(true);
-    requestAnimationFrame(() => {
-      setPosition(def);
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // Ignore
-      }
-    });
+    setPosition(null);
   };
 
+  // By default, sits strictly fixed at bottom: 24px, right: 24px with high z-index
   const currentStyle: React.CSSProperties = {
     position: 'fixed',
+    right: position ? 'auto' : '24px',
+    bottom: position ? 'auto' : '24px',
     left: position ? `${position.x}px` : undefined,
     top: position ? `${position.y}px` : undefined,
-    right: position ? 'auto' : '16px',
-    bottom: position ? 'auto' : '16px',
     touchAction: 'none',
     userSelect: 'none',
     WebkitUserSelect: 'none',
+    zIndex: 50,
     willChange: isDragging || isSnapping ? 'left, top' : 'auto',
     transition: isSnapping
       ? 'left 0.42s cubic-bezier(0.16, 1, 0.3, 1), top 0.42s cubic-bezier(0.16, 1, 0.3, 1)'
@@ -268,8 +244,8 @@ export const DraggableAskMausamButton: React.FC<DraggableAskMausamButtonProps> =
       }`}
       role="button"
       tabIndex={0}
-      aria-label="Ask MAUSAM AI Weather & Advisory - Drag anywhere to reposition"
-      title="Ask MAUSAM (Drag anywhere on screen to move • Double-click to reset)"
+      aria-label="Ask MAUSAM AI Weather & Advisory"
+      title="Ask MAUSAM (Fixed at bottom-right • Double-click to reset)"
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -284,36 +260,31 @@ export const DraggableAskMausamButton: React.FC<DraggableAskMausamButtonProps> =
             : 'cursor-grab hover:shadow-[0_8px_24px_rgba(11,114,185,0.45)]'
         }`}
       >
-        {/* Visual Drag Handle Indicator */}
         <span
           className="text-[#93C5FD] opacity-70 group-hover:opacity-100 transition-opacity flex items-center"
-          title="Drag to move"
+          title="Drag to adjust position"
         >
           <GripVertical className="w-3.5 h-3.5" aria-hidden="true" />
         </span>
 
-        {/* Sparkles / AI Icon */}
         <Sparkles className="w-4 h-4 text-[#38BDF8] shrink-0" aria-hidden="true" />
 
-        {/* Label */}
         <span className="font-bold tracking-wide text-[11px] sm:text-xs whitespace-nowrap">
           Ask MAUSAM
         </span>
 
-        {/* Live Pulse Dot */}
         <span className="relative flex h-2 w-2 shrink-0">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#2ECC71] opacity-75" />
           <span className="relative inline-flex rounded-full h-2 w-2 bg-[#2ECC71]" />
         </span>
       </div>
 
-      {/* Floating Drag Hint on Hover */}
       {isHovered && !isDragging && (
         <div
           className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#0D1E33] border border-[#1E3A5F] text-[10px] text-[#93C5FD] whitespace-nowrap shadow pointer-events-none transition-all"
           aria-hidden="true"
         >
-          Drag to move anywhere
+          Ask MAUSAM
         </div>
       )}
     </div>

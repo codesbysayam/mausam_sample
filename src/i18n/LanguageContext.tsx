@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
   ReactNode,
 } from 'react';
 import {
@@ -122,6 +123,11 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     } catch {}
   }, []);
 
+  const languageModeRef = useRef(languageMode);
+  useEffect(() => {
+    languageModeRef.current = languageMode;
+  }, [languageMode]);
+
   // Listen to cross-component and storage language events
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
@@ -166,7 +172,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     const handleLocationChange = (e: Event) => {
       const customEvent = e as CustomEvent<{ state?: string }>;
       const newState = customEvent.detail?.state;
-      if (newState && languageMode === 'regional') {
+      if (newState && languageModeRef.current === 'regional') {
         const newLang = resolveRegionalLanguageForState(newState);
         setLanguage(newLang);
       }
@@ -183,7 +189,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
       window.removeEventListener('mausam_language_change', handleCustomLangChange);
       window.removeEventListener('mausam_location_changed', handleLocationChange);
     };
-  }, [setLanguage, setLanguageMode, languageMode]);
+  }, [setLanguage, setLanguageMode]);
 
   // Sync font family, lang attribute, and text direction
   useEffect(() => {

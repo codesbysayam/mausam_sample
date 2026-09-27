@@ -185,7 +185,7 @@ export const MausamDataHealth: React.FC<MausamDataHealthProps> = ({
         category: 'OPEN_DATA',
         status: 'OPERATIONAL',
         role: 'Interactive Geospatial Base Layers',
-        fallback: 'CartoDB Positron / Stamen',
+        fallback: 'OpenStreetMap Mirror Servers',
         currentDataSource: 'OpenStreetMap Foundation & Leaflet Engine',
         reason: null,
         nextAction: null,
