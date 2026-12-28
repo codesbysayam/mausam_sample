@@ -19,7 +19,11 @@ export class WeatherNormalizer {
       if (isNaN(observedEpoch)) {
         return { status: 'STALE', ageSeconds: 99999 };
       }
-      const ageSeconds = Math.max(0, Math.round((Date.now() - observedEpoch) / 1000));
+      const rawAgeSeconds = Math.round((Date.now() - observedEpoch) / 1000);
+      if (rawAgeSeconds < 0) {
+        return { status: 'STALE', ageSeconds: 99999 };
+      }
+      const ageSeconds = rawAgeSeconds;
 
       if (ageSeconds <= 45 * 60) {
         return { status: 'LIVE', ageSeconds };
