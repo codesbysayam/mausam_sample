@@ -41,12 +41,21 @@ export class WarningNormalizer {
    */
   public static isAlertValidAndActive(alert: RawCapAlert): boolean {
     const expiresStr = alert.expires || alert.effective_end_time;
-    if (!expiresStr) return true; // If no explicit expiry, treat as active for 24h from issue
+    if (expiresStr) {
+      const expiryTime = new Date(expiresStr).getTime();
+      return Number.isFinite(expiryTime) && expiryTime > Date.now();
+    }
 
-    const expiryTime = new Date(expiresStr).getTime();
-    if (isNaN(expiryTime)) return true;
+    // CAP feeds sometimes omit expiry. In that case, use the issue/effective
+    // timestamp and apply a conservative 24-hour validity window.
+    const issuedStr = alert.sent || alert.effective || alert.effective_start_time;
+    if (!issuedStr) return false;
 
-    return expiryTime > Date.now();
+    const issuedTime = new Date(issuedStr).getTime();
+    if (!Number.isFinite(issuedTime)) return false;
+
+    const ageMs = Date.now() - issuedTime;
+    return ageMs >= 0 && ageMs <= 24 * 60 * 60 * 1000;
   }
 
   /**
